@@ -68,6 +68,13 @@ export async function POST(req: Request) {
     const g = packGroupFor(p.category);
     return g ? packs.applied.find((a) => a.group === g)?.tier ?? null : null;
   };
+  // Stripe Tax: prices are shown before tax and sales tax is added at checkout ("exclusive").
+  // automatic_tax stays off until STRIPE_TAX_ENABLED=true, because Stripe rejects it before Tax is set up
+  // (head office address in Dashboard > Tax > Settings). Tax is only collected where you have an active registration.
+  const taxEnabled = process.env.STRIPE_TAX_ENABLED === "true";
+  // Optional: a product tax code from Stripe's list (docs.stripe.com/tax/tax-codes). If unset, the preset
+  // tax code in Tax Settings is used.
+  const taxCode = process.env.STRIPE_TAX_CODE_APPAREL?.trim() || undefined;
   let subtotal = 0;
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = valid.map(({ product, variant, qty }) => {
     const tier = tierOf(product);
@@ -78,7 +85,9 @@ export async function POST(req: Request) {
       price_data: {
         currency: STORE.currency,
         unit_amount: unit,
+        tax_behavior: "exclusive",
         product_data: {
+          ...(taxCode ? { tax_code: taxCode } : {}),
           name: `${STORE.name} ${product.name}${tier ? ` (multi-pack ${tier.pct}% off)` : ""}`,
           description: Object.values(variant.options).join(" · "),
           metadata: { productId: product.id, variantId: variant.id, sku: variant.sku, listPrice: String(variant.price) },
@@ -104,14 +113,15 @@ export async function POST(req: Request) {
           shipping_rate_data: {
             type: "fixed_amount",
             fixed_amount: { amount: freeShipping ? 0 : STORE.flatShipping, currency: STORE.currency },
+            tax_behavior: "exclusive",
             display_name: freeShipping ? "Free standard shipping" : "Standard shipping",
             delivery_estimate: { minimum: { unit: "business_day", value: 3 }, maximum: { unit: "business_day", value: 6 } },
           },
         },
       ],
       phone_number_collection: { enabled: false },
-      // To collect sales tax automatically, enable Stripe Tax in the dashboard and uncomment:
-      // automatic_tax: { enabled: true },
+      // Uses the shipping address collected above to work out sales tax.
+      automatic_tax: { enabled: taxEnabled },
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cancel`,
       metadata: {
