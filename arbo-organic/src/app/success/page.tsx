@@ -58,6 +58,9 @@ export default async function SuccessPage({ searchParams }: { searchParams: { se
       {session?.amount_total != null && (
         <p className="mt-6 rounded-full bg-cotton px-5 py-2 text-sm">
           Order total: <strong className="font-medium">{formatMoney(session.amount_total)}</strong>
+          {session.total_details?.amount_tax ? (
+            <span className="text-charcoal/70"> (includes {formatMoney(session.total_details.amount_tax)} sales tax)</span>
+          ) : null}
         </p>
       )}
       <div className="mt-10 flex flex-wrap justify-center gap-3">
