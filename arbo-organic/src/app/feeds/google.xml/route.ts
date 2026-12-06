@@ -1,13 +1,14 @@
 import { products, isApparel, isPurchasable, getStock } from "@/data/products";
+import { getProductPhoto } from "@/data/productImages";
 import { STORE } from "@/lib/config";
 
 /**
  * Google Merchant Center product feed (RSS 2.0, one item per colour/size variant).
  * Submit https://arboorganic.com/feeds/google.xml in Merchant Center → Products → Feeds.
  *
- * ⚠️ Google requires product images that show the real item. The image_link below points to the
- * drawn garment from /api/product-image; replace it with real photos before submitting, or
- * listings may be disapproved.
+ * Images are the supplier's flat packshots of each colour (front, plus back as an additional image).
+ * They show the blank garment; once the embroidered pieces are photographed, replace the URLs in
+ * src/data/productImages.ts with your own shots so Google sees the exact item.
  */
 const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://arboorganic.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -22,6 +23,8 @@ export function GET() {
         const size = v.options.Size ?? "";
         const inStock = v.inStock && getStock(p, v) > 0;
         const women = p.concerns.includes("Women's fit");
+        const photo = getProductPhoto(p, color);
+        const image = photo ? photo.front : `${base}/api/product-image/${p.slug}?color=${encodeURIComponent(color)}`;
         const productType = p.category === "hoodies" || p.category === "sweatshirts" ? "Apparel > Sweatshirts & Hoodies" : "Apparel > Shirts & Tops > T-Shirts";
         return `    <item>
       <g:id>${esc(v.sku)}</g:id>
@@ -29,7 +32,7 @@ export function GET() {
       <g:title>${esc(`${STORE.name} ${p.name} – 100% Organic Cotton – ${color} – ${size}`)}</g:title>
       <g:description>${esc(p.description)}</g:description>
       <g:link>${base}/products/${p.slug}</g:link>
-      <g:image_link>${base}/api/product-image/${p.slug}?color=${encodeURIComponent(color)}</g:image_link>
+      <g:image_link>${esc(image)}</g:image_link>${photo?.back ? `\n      <g:additional_image_link>${esc(photo.back)}</g:additional_image_link>` : ""}
       <g:availability>${inStock ? "in_stock" : "out_of_stock"}</g:availability>
       <g:price>${money(v.price)}</g:price>
       <g:brand>${esc(STORE.name)}</g:brand>
