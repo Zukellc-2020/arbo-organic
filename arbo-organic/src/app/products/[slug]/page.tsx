@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, getPriceRange, getProductBySlug, isPurchasable, products } from "@/data/products";
+import { getProductPhoto } from "@/data/productImages";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ProductTabs } from "@/components/product/ProductTabs";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -20,7 +21,13 @@ export function generateMetadata({ params }: Props): Metadata {
     title: product.name,
     description: `${product.tagline} ${product.description.slice(0, 120)}…`,
     alternates: { canonical: `/products/${product.slug}` },
-    openGraph: { images: [{ url: `/api/product-image/${product.slug}`, width: 1200, height: 1200, alt: product.name }] },
+    openGraph: {
+      images: [
+        getProductPhoto(product)
+          ? { url: getProductPhoto(product)!.front, alt: product.name }
+          : { url: `/api/product-image/${product.slug}`, width: 1200, height: 1200, alt: product.name },
+      ],
+    },
   };
 }
 
@@ -39,6 +46,7 @@ export default function ProductPage({ params }: Props) {
     name: `${STORE.name} ${product.name}`,
     description: product.description,
     brand: { "@type": "Brand", name: STORE.name },
+    ...(getProductPhoto(product) ? { image: getProductPhoto(product)!.front } : {}),
     sku: product.variants[0].sku,
     offers: {
       "@type": "AggregateOffer",
