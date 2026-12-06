@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { getDefaultVariant, getStock, isPurchasable, type Product, type Variant } from "@/data/products";
+import { getProductPhoto } from "@/data/productImages";
 import { organicLabel } from "./ProductCard";
 import { useCart } from "@/context/CartContext";
 import { formatMoney } from "@/lib/money";
@@ -21,6 +22,8 @@ export function ProductPurchase({ product }: { product: Product }) {
   const { addItem } = useCart();
   const [selected, setSelected] = useState<Record<string, string>>(() => ({ ...getDefaultVariant(product).options }));
   const [qty, setQty] = useState(1);
+  const [view, setView] = useState<"front" | "back">("front");
+  const photo = getProductPhoto(product, selected.Color);
 
   const optionValues = useMemo(
     () =>
@@ -43,9 +46,25 @@ export function ProductPurchase({ product }: { product: Product }) {
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <div className="overflow-hidden rounded-xl">
-          <ProductVisual product={product} size="lg" accent={Object.values(selected).join(" · ")} color={selected.Color} />
+        <div className="overflow-hidden rounded-xl border border-ink/5">
+          <ProductVisual product={product} size="lg" accent={Object.values(selected).join(" · ")} color={selected.Color} side={view} />
         </div>
+        {photo?.back && (
+          <div className="mt-3 flex gap-3" role="group" aria-label="Choose a view">
+            {(["front", "back"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setView(s)}
+                aria-pressed={view === s}
+                className={`w-20 overflow-hidden rounded-md border-2 transition ${view === s ? "border-forest" : "border-transparent opacity-70 hover:opacity-100"}`}
+              >
+                <ProductVisual product={product} size="sm" color={selected.Color} side={s} />
+                <span className="sr-only">{s === "front" ? "Front view" : "Back view"}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div>

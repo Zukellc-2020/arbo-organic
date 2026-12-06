@@ -25,7 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="group flex flex-col">
       <Link href={href} className="relative block overflow-hidden rounded-lg">
         <div className={`transition-transform duration-500 group-hover:scale-[1.03] ${live ? "" : "opacity-60 grayscale-[30%]"}`}>
-          <ProductVisual product={product} />
+          <ProductVisual product={product} hoverBack />
         </div>
         {!live && <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs text-cotton">Coming soon</span>}
         {live && product.inventory && <span className="absolute left-3 top-3 rounded-full bg-cream/90 px-3 py-1 text-xs text-forest">Limited stock</span>}

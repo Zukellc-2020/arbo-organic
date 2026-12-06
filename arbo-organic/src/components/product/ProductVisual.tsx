@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { getColorHex, getDefaultVariant, type Product } from "@/data/products";
+import { getProductPhoto } from "@/data/productImages";
 import { LeafMark } from "@/components/brand/Logo";
 import { GarmentVisual } from "./GarmentVisual";
 
@@ -31,6 +33,8 @@ export function ProductVisual({
   accent,
   bare = false,
   color,
+  side = "front",
+  hoverBack = false,
 }: {
   product: Product;
   size?: "sm" | "md" | "lg";
@@ -39,10 +43,28 @@ export function ProductVisual({
   bare?: boolean;
   /** Garment colour name (apparel only); defaults to the first swatch. */
   color?: string;
+  /** Which packshot to show (apparel with photos). */
+  side?: "front" | "back";
+  /** Product cards: fade to the back view on hover. */
+  hoverBack?: boolean;
 }) {
   const { shape } = product.visual;
   if (shape === "tee" || shape === "hoodie" || shape === "longsleeve" || shape === "crew") {
     const name = color ?? getDefaultVariant(product).options.Color ?? Object.keys(product.swatches ?? {})[0] ?? "";
+    const photo = getProductPhoto(product, name);
+    if (photo) {
+      const sizes = size === "sm" ? "96px" : size === "lg" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw";
+      const main = side === "back" && photo.back ? photo.back : photo.front;
+      const alt = `${product.name} in ${name}, ${side === "back" && photo.back ? "back" : "front"} view`;
+      return (
+        <div className="relative aspect-square w-full overflow-hidden bg-white">
+          <Image src={main} alt={alt} fill sizes={sizes} priority={size === "lg"} className={`object-contain p-[4%] transition-opacity duration-300 ${hoverBack && photo.back ? "group-hover:opacity-0" : ""}`} />
+          {hoverBack && photo.back && (
+            <Image src={photo.back} alt="" aria-hidden fill sizes={sizes} className="object-contain p-[4%] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          )}
+        </div>
+      );
+    }
     return (
       <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-[#EEE9E0]">
         <GarmentVisual shape={shape} hex={getColorHex(product, name) ?? "#ECE4D8"} label={`${product.name} in ${name}, with the Arbo Organic leaf embroidered at the bottom of the left sleeve`} detail={size === "lg"} />
