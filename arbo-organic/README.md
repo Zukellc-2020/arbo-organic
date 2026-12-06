@@ -71,7 +71,7 @@ discounts and shipping are recomputed on the server, so a shopper can't change w
       Never seed reviews you didn't receive. The FTC fines fake reviews.
 - [ ] **Policies.** Add privacy, terms, shipping and returns pages (Stripe and Google Merchant Center check for these).
 - [ ] **Fulfillment.** Add a Stripe webhook (`checkout.session.completed`) to send orders to your 3PL or inbox.
-- [ ] **Tax.** Turn on Stripe Tax and uncomment `automatic_tax` in `api/checkout/route.ts`.
+- [ ] **Tax.** In Stripe: Tax > Settings (head office address, preset tax code for clothing, default behavior "exclusive"), then Tax > Locations (add each state you're registered in). Then set `STRIPE_TAX_ENABLED=true` in Vercel and redeploy. Prices are tax-exclusive: tax is added at checkout.
 - [ ] **Payments.** Turn on Apple Pay, Google Pay and Link in the Stripe dashboard.
 - [ ] **Domain.** Deploy to Vercel, point arboorganic.com (GoDaddy DNS) at it, and set `NEXT_PUBLIC_SITE_URL`.
 
