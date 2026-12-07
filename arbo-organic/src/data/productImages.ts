@@ -1,9 +1,11 @@
 import { getDefaultVariant, type Product } from "./products";
+import { LABEL_BOXES } from "@/lib/delabel";
 
 /**
  * Product photos: the supplier's flat packshots (no models), front and back, one set per colour.
  * Source: Organic Blank (us.organicblank.com), Stanley/Stella and AS Colour blanks, used as their rep.
  * Served from the supplier's image CDN (cdn.shopify.com) and optimised/cached by Vercel via next/image.
+ * Front shots showing the supplier's neck labels go through /api/photo, which removes the labels.
  * They show the blank garment: swap in your own shots once the embroidered Arbo Organic pieces are photographed.
  */
 const CDN = "https://cdn.shopify.com/s/files/1/1018/2567/5647/files/";
@@ -196,10 +198,22 @@ export const PRODUCT_PHOTOS: Record<string, Record<string, ProductPhoto>> = {
   }
 };
 
+/** Front shots with supplier neck labels are served label-free from /api/photo. */
+function clean(url: string): string {
+  const file = url.slice(CDN.length).replace(/\.jpg$/, "");
+  return url.startsWith(CDN) && LABEL_BOXES[file] ? `/api/photo/${file}.jpg` : url;
+}
+
+/** Absolute URL for feeds and structured data (photos may be site-relative). */
+export function absolutePhotoUrl(url: string, base: string): string {
+  return url.startsWith("/") ? `${base}${url}` : url;
+}
+
 /** Supplier packshot for a product colour (falls back to the default colour), or undefined. */
 export function getProductPhoto(product: Product, color?: string): ProductPhoto | undefined {
   const set = PRODUCT_PHOTOS[product.id];
   if (!set) return undefined;
   const name = color ?? getDefaultVariant(product).options.Color;
-  return (name && set[name]) || Object.values(set)[0];
+  const photo = (name && set[name]) || Object.values(set)[0];
+  return photo && { front: clean(photo.front), back: photo.back && clean(photo.back) };
 }
