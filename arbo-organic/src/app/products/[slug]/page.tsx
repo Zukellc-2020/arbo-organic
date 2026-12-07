@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, getPriceRange, getProductBySlug, isPurchasable, products } from "@/data/products";
-import { getProductPhoto } from "@/data/productImages";
+import { absolutePhotoUrl, getProductPhoto } from "@/data/productImages";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ProductTabs } from "@/components/product/ProductTabs";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -46,7 +46,7 @@ export default function ProductPage({ params }: Props) {
     name: `${STORE.name} ${product.name}`,
     description: product.description,
     brand: { "@type": "Brand", name: STORE.name },
-    ...(getProductPhoto(product) ? { image: getProductPhoto(product)!.front } : {}),
+    ...(getProductPhoto(product) ? { image: absolutePhotoUrl(getProductPhoto(product)!.front, process.env.NEXT_PUBLIC_SITE_URL ?? "https://arboorganic.com") } : {}),
     sku: product.variants[0].sku,
     offers: {
       "@type": "AggregateOffer",
