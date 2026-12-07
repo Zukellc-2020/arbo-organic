@@ -1,5 +1,5 @@
 import { products, isApparel, isPurchasable, getStock } from "@/data/products";
-import { getProductPhoto } from "@/data/productImages";
+import { absolutePhotoUrl, getProductPhoto } from "@/data/productImages";
 import { STORE } from "@/lib/config";
 
 /**
@@ -24,7 +24,7 @@ export function GET() {
         const inStock = v.inStock && getStock(p, v) > 0;
         const women = p.concerns.includes("Women's fit");
         const photo = getProductPhoto(p, color);
-        const image = photo ? photo.front : `${base}/api/product-image/${p.slug}?color=${encodeURIComponent(color)}`;
+        const image = photo ? absolutePhotoUrl(photo.front, base) : `${base}/api/product-image/${p.slug}?color=${encodeURIComponent(color)}`;
         const productType = p.category === "hoodies" || p.category === "sweatshirts" ? "Apparel > Sweatshirts & Hoodies" : "Apparel > Shirts & Tops > T-Shirts";
         return `    <item>
       <g:id>${esc(v.sku)}</g:id>
@@ -32,7 +32,7 @@ export function GET() {
       <g:title>${esc(`${STORE.name} ${p.name} – 100% Organic Cotton – ${color} – ${size}`)}</g:title>
       <g:description>${esc(p.description)}</g:description>
       <g:link>${base}/products/${p.slug}</g:link>
-      <g:image_link>${esc(image)}</g:image_link>${photo?.back ? `\n      <g:additional_image_link>${esc(photo.back)}</g:additional_image_link>` : ""}
+      <g:image_link>${esc(image)}</g:image_link>${photo?.back ? `\n      <g:additional_image_link>${esc(absolutePhotoUrl(photo.back, base))}</g:additional_image_link>` : ""}
       <g:availability>${inStock ? "in_stock" : "out_of_stock"}</g:availability>
       <g:price>${money(v.price)}</g:price>
       <g:brand>${esc(STORE.name)}</g:brand>
