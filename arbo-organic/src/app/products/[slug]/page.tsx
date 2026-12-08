@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CATEGORY_LABELS, getPriceRange, getProductBySlug, isPurchasable, products } from "@/data/products";
+import { CATEGORY_LABELS, getPriceRange, isApparel, getProductBySlug, isPurchasable, products } from "@/data/products";
 import { absolutePhotoUrl, getProductPhoto } from "@/data/productImages";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ProductTabs } from "@/components/product/ProductTabs";
 import { ProductCard } from "@/components/product/ProductCard";
 import { STORE } from "@/lib/config";
+import { SITE_URL, offerExtrasJsonLd } from "@/lib/seo";
 
 type Props = { params: { slug: string } };
 
@@ -18,7 +19,7 @@ export function generateMetadata({ params }: Props): Metadata {
   const product = getProductBySlug(params.slug);
   if (!product) return {};
   return {
-    title: product.name,
+    title: isApparel(product) ? `${product.name}: Organic Cotton ${CATEGORY_LABELS[product.category].replace(/s$/, "")}` : product.name,
     description: `${product.tagline} ${product.description.slice(0, 120)}…`,
     alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
@@ -47,7 +48,9 @@ export default function ProductPage({ params }: Props) {
     description: product.description,
     brand: { "@type": "Brand", name: STORE.name },
     ...(getProductPhoto(product) ? { image: absolutePhotoUrl(getProductPhoto(product)!.front, process.env.NEXT_PUBLIC_SITE_URL ?? "https://arboorganic.com") } : {}),
+    url: `${SITE_URL}/products/${product.slug}`,
     sku: product.variants[0].sku,
+    ...(product.ingredients[0]?.organic ? { material: product.ingredients[0].name } : {}),
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "USD",
@@ -55,6 +58,8 @@ export default function ProductPage({ params }: Props) {
       highPrice: (max / 100).toFixed(2),
       offerCount: product.variants.length,
       availability: isPurchasable(product) && product.variants.some((v) => v.inStock) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url: `${SITE_URL}/products/${product.slug}`,
+      ...offerExtrasJsonLd(),
     },
   };
 
